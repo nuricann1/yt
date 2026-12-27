@@ -15,7 +15,15 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 const BIN_DIR = path.join(__dirname, 'bin');
 const YTDLP_BIN = process.env.YTDLP_PATH || path.join(BIN_DIR, process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp');
+const COOKIES_FILE = path.join(os.tmpdir(), 'yt-cookies.txt');
 let ytdlpReadyPromise = null;
+
+function getCookieArgs() {
+  if (process.env.YTDLP_COOKIES && !fs.existsSync(COOKIES_FILE)) {
+    fs.writeFileSync(COOKIES_FILE, process.env.YTDLP_COOKIES, 'utf8');
+  }
+  return fs.existsSync(COOKIES_FILE) ? ['--cookies', COOKIES_FILE] : [];
+}
 
 async function ensureYtDlp() {
   if (ytdlpReadyPromise) return ytdlpReadyPromise;
@@ -177,14 +185,22 @@ app.post('/api/info', infoLimiter, async (req, res) => {
     '--no-playlist',
     '--no-warnings',
     '--skip-download',
+    '--js-runtimes', 'node',
+    ...getCookieArgs(),
     validUrl
   ];
 
   execFile(YTDLP_BIN, args, { maxBuffer: 15 * 1024 * 1024, timeout: 30000 }, (err, stdout, stderr) => {
     if (err) {
+      console.error('yt-dlp info error:', stderr || err.message);
       const msg = (stderr || err.message || '').toLowerCase();
       if (msg.includes('private') || msg.includes('unavailable')) {
         return res.status(404).json({ error: 'Bu video gizli veya artık mevcut değil.' });
+      }
+      if (msg.includes('sign in') || msg.includes('bot')) {
+        return res.status(429).json({
+          error: 'YouTube bu sunucu IP adresinden bot doğrulaması istiyor. Render üzerinden YTDLP_COOKIES ekleyerek çözebilirsiniz.'
+        });
       }
       return res.status(500).json({ error: 'Video bilgileri alınamadı. Bağlantıyı kontrol edip tekrar deneyin.' });
     }
@@ -301,6 +317,8 @@ app.get('/api/download', downloadLimiter, async (req, res) => {
       '--no-playlist',
       '--no-warnings',
       '-N', '8',
+      '--js-runtimes', 'node',
+      ...getCookieArgs(),
       '--ffmpeg-location', ffmpegPath,
       ...(sectionArg ? ['--download-sections', sectionArg, '--force-keyframes-at-cuts'] : []),
       '-f', 'bestaudio/best',
@@ -319,6 +337,8 @@ app.get('/api/download', downloadLimiter, async (req, res) => {
       '--no-playlist',
       '--no-warnings',
       '-N', '8',
+      '--js-runtimes', 'node',
+      ...getCookieArgs(),
       '--ffmpeg-location', ffmpegPath,
       ...(sectionArg ? ['--download-sections', sectionArg, '--force-keyframes-at-cuts'] : []),
       '-f', `bestvideo[height<=?${height}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=?${height}]+bestaudio/best[height<=?${height}]`,
