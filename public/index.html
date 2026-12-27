@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>YT Media — 4K Video &amp; MP3 İndirici</title>
+  <meta name="description" content="Modern iOS tasarımlı YouTube 4K (2160p) Video ve 320 kbps MP3 indirici.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation & Search Pill -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="app-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5.14v14l11-7-11-7z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">YT Media</span>
+          <span class="brand-tag">4K &amp; MP3 Studio</span>
+        </div>
+      </div>
+
+      <search class="topbar-search">
+        <form id="lookup-form" class="search-pill" novalidate>
+          <label for="video-url" class="visually-hidden">YouTube Video Bağlantısı</label>
+          <span class="search-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+          </span>
+          <input
+            type="url"
+            id="video-url"
+            name="url"
+            required
+            placeholder="YouTube bağlantısını yapıştırın veya buraya sürükleyin..."
+            aria-describedby="url-error"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="go"
+          >
+          <button type="button" id="clear-btn" class="pill-icon-btn" hidden aria-label="Bağlantıyı temizle">✕</button>
+          <button type="button" id="paste-btn" class="pill-secondary-btn">Yapıştır</button>
+          <button type="submit" id="fetch-btn" class="pill-primary-btn">Bul</button>
+        </form>
+      </search>
+
+      <div class="topbar-actions">
+        <button type="button" id="theme-toggle" class="glass-btn" aria-pressed="false" aria-label="Temayı değiştir">
+          <span aria-hidden="true">◐</span>
+          <span class="hide-sm">Tema</span>
+        </button>
+        <button type="button" id="font-toggle" class="glass-btn" aria-pressed="false" aria-label="Yazı tipini değiştir">
+          <span class="font-badge-icon" aria-hidden="true">Aa</span>
+          <span class="hide-sm">Font</span>
+        </button>
+        <button type="button" class="glass-btn" data-dialog="terms-dialog">
+          <span>Şartlar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Validation Error Banner -->
+    <div id="url-error" class="floating-error" role="alert" hidden></div>
+
+    <!-- 3-Column App Body -->
+    <div class="workspace-grid">
+      <!-- Left Sidebar: Recent History -->
+      <aside class="sidebar-left glass-panel" aria-labelledby="history-heading">
+        <div class="panel-header">
+          <h2 id="history-heading">Son İşlemler</h2>
+          <button type="button" id="clear-history-btn" class="text-btn" hidden>Temizle</button>
+        </div>
+        <ul id="history-list" class="history-list" aria-live="polite"></ul>
+        <p id="history-empty" class="empty-hint">
+          Henüz bir video aranmadı. Aradığınız videolar hızlı erişim için burada listelenir.
+        </p>
+      </aside>
+
+      <!-- Center Stage -->
+      <main class="stage">
+        <!-- Empty / Drag-and-Drop Hero State -->
+        <section id="dropzone" class="hero-dropzone glass-panel" aria-labelledby="hero-title">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <div class="hero-badge">4K UHD • 1080p Full HD • 320 kbps MP3</div>
+          <h1 id="hero-title">Videoyu Sürükle, Kaliteyi Seç, Anında İndir</h1>
+          <p class="hero-subtitle">
+            Tarayıcı sekmesinden veya adres çubuğundan bir YouTube bağlantısını doğrudan bu alana sürükleyip bırakabilirsiniz.
+          </p>
+          <div class="hero-cta-row">
+            <button type="button" id="hero-paste-btn" class="ios-btn-primary">
+              Panodan Yapıştır ve Bul
+            </button>
+          </div>
+          <div class="feature-pills" aria-label="Desteklenen özellikler">
+            <span class="f-pill">2160p 4K</span>
+            <span class="f-pill">1440p 2K</span>
+            <span class="f-pill">1080p FHD</span>
+            <span class="f-pill">MP3 320k</span>
+            <span class="f-pill">Maksimum Hız</span>
+          </div>
+          <div class="drop-overlay" aria-hidden="true">
+            <span>Buraya bırakın</span>
+          </div>
+        </section>
+
+        <!-- Status Notification -->
+        <div id="status-region" class="status-pill" role="status" aria-live="polite" hidden></div>
+
+        <!-- Loaded Video Result Stage -->
+        <section id="result-card" class="result-stage" aria-labelledby="video-title" hidden>
+          <div class="hero-banner glass-panel">
+            <img id="video-thumb" src="" alt="" width="640" height="360">
+            <div class="banner-scrim" aria-hidden="true"></div>
+            <div class="banner-content">
+              <span id="max-quality-badge" class="ios-badge"></span>
+              <h2 id="video-title" class="banner-title"></h2>
+              <p class="banner-meta">
+                <span id="video-uploader"></span> • <span id="video-duration"></span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Action & Controls Bar -->
+          <form id="download-form" class="action-bar glass-panel">
+            <div class="action-controls">
+              <fieldset class="segmented-fieldset">
+                <legend class="visually-hidden">İndirme Formatı</legend>
+                <div class="segmented-control">
+                  <label class="seg-option" for="fmt-video">
+                    <input type="radio" id="fmt-video" name="format" value="video" checked>
+                    <span>Video (MP4)</span>
+                  </label>
+                  <label class="seg-option" for="fmt-mp3">
+                    <input type="radio" id="fmt-mp3" name="format" value="mp3">
+                    <span>Ses (MP3)</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="quality-wrap">
+                <label for="quality-select" class="visually-hidden">Kalite Seçimi</label>
+                <select id="quality-select" name="quality" class="ios-select"></select>
+              </div>
+
+              <button type="submit" id="download-btn" class="ios-btn-primary action-download-btn">
+                İndir
+              </button>
+            </div>
+
+            <div id="quality-pills" class="quality-pills" role="group" aria-label="Hızlı kalite seçimi"></div>
+
+            <!-- Liquid Glass Download Progress Bar -->
+            <div id="download-progress-wrap" class="lg-progress-wrap" hidden aria-live="polite">
+              <div class="lg-progress-header">
+                <span id="download-progress-label">Hazırlanıyor...</span>
+                <span id="download-progress-meta" class="lg-progress-meta">Maksimum Hız</span>
+              </div>
+              <div class="lg-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="download-progress-track">
+                <div id="download-progress-bar" class="lg-progress-bar"></div>
+              </div>
+            </div>
+
+            <!-- Time Range / Clip Trimmer -->
+            <div class="clip-section">
+              <div class="clip-header">
+                <label class="clip-toggle-label" for="clip-toggle">
+                  <input type="checkbox" id="clip-toggle">
+                  <span>Yalnızca Belirli Bir Kesiti İndir (Dakika / Saniye)</span>
+                </label>
+                <span id="clip-summary" class="clip-summary" hidden></span>
+              </div>
+
+              <div id="clip-controls" class="clip-controls" hidden>
+                <div class="dual-range-wrap" aria-label="Kesit zaman çizelgesi">
+                  <div class="range-track">
+                    <div id="range-fill" class="range-fill"></div>
+                  </div>
+                  <input type="range" id="range-start" min="0" max="100" value="0" aria-label="Başlangıç saniyesi">
+                  <input type="range" id="range-end" min="0" max="100" value="100" aria-label="Bitiş saniyesi">
+                </div>
+
+                <div class="clip-time-inputs">
+                  <div class="time-field">
+                    <label for="clip-start">Başlangıç (dk:sn)</label>
+                    <input type="text" id="clip-start" value="0:00" placeholder="0:00" autocorrect="off" autocapitalize="none" spellcheck="false">
+                  </div>
+                  <div class="time-field">
+                    <label for="clip-end">Bitiş (dk:sn)</label>
+                    <input type="text" id="clip-end" value="0:00" placeholder="1:30" autocorrect="off" autocapitalize="none" spellcheck="false">
+                  </div>
+                </div>
+                <p id="clip-error" class="error-text" role="alert" hidden></p>
+              </div>
+            </div>
+          </form>
+
+          <!-- Detail Cards Grid (Epic / iOS Widget style) -->
+          <div class="details-grid">
+            <article class="glass-panel detail-card">
+              <h3>Aktarım &amp; Hız</h3>
+              <dl class="spec-list">
+                <div>
+                  <dt>Bağlantı Modu</dt>
+                  <dd>Çoklu Parça (8x)</dd>
+                </div>
+                <div>
+                  <dt>Maksimum Çözünürlük</dt>
+                  <dd id="spec-max-res">—</dd>
+                </div>
+                <div>
+                  <dt>Gizlilik</dt>
+                  <dd>Kalıcı dosya tutulmaz</dd>
+                </div>
+              </dl>
+            </article>
+
+            <article class="glass-panel detail-card">
+              <h3>Ayrıntılar</h3>
+              <dl class="spec-list">
+                <div>
+                  <dt>Kanal</dt>
+                  <dd id="spec-uploader">—</dd>
+                </div>
+                <div>
+                  <dt>Süre</dt>
+                  <dd id="spec-duration">—</dd>
+                </div>
+                <div>
+                  <dt>Platform</dt>
+                  <dd>PC &amp; Mobil Tarayıcı</dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Sidebar: System & Legal -->
+      <aside class="sidebar-right glass-panel frosted-strong" aria-label="Sistem ve Yasal Bilgiler">
+        <div class="panel-header">
+          <h2>Durum &amp; Bilgi</h2>
+          <span class="status-dot" title="Sunucu Çevrimiçi">Çevrimiçi</span>
+        </div>
+
+        <div class="info-tile">
+          <span class="tile-label">Desteklenen Kalite</span>
+          <strong class="tile-value">144p — 2160p (4K)</strong>
+        </div>
+        <div class="info-tile">
+          <span class="tile-label">Ses Çıkışı</span>
+          <strong class="tile-value">MP3 (128–320 kbps)</strong>
+        </div>
+
+        <div class="legal-box">
+          <p>
+            Bu araç yalnızca kişisel kullanım, telifsiz içerikler veya hak sahibinin izni olan videolar içindir.
+          </p>
+          <div class="legal-btn-stack">
+            <button type="button" class="glass-btn-sm" data-dialog="terms-dialog">Kullanım Şartları</button>
+            <button type="button" class="glass-btn-sm" data-dialog="privacy-dialog">Gizlilik Politikası</button>
+            <button type="button" class="glass-btn-sm" data-dialog="dmca-dialog">Telif Hakkı &amp; DMCA</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer class="bottombar">
+      <span class="creator-tag">YT Media İndirici — <span class="creator-name">Can</span></span>
+      <nav aria-label="Alt Yasal Bağlantılar" class="bottom-links">
+        <button type="button" class="text-btn" data-dialog="terms-dialog">Şartlar</button>
+        <button type="button" class="text-btn" data-dialog="privacy-dialog">Gizlilik</button>
+        <button type="button" class="text-btn" data-dialog="dmca-dialog">DMCA</button>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- Kullanım Şartları Modal -->
+  <dialog id="terms-dialog" closedby="any" aria-labelledby="terms-title">
+    <div class="dialog-content">
+      <header class="dialog-header">
+        <h2 id="terms-title">Kullanım Şartları</h2>
+        <form method="dialog">
+          <button type="submit" class="glass-btn dialog-close" aria-label="Kapat">✕</button>
+        </form>
+      </header>
+      <div class="dialog-body">
+        <p>Bu web sitesini kullanarak aşağıdaki şartları kabul etmiş sayılırsınız:</p>
+        <ul>
+          <li>Hizmet yalnızca kişisel, ticari olmayan ve yasalara uygun kullanım içindir.</li>
+          <li>Yalnızca kendi yüklediğiniz, Creative Commons lisanslı, kamu malı veya hak sahibinden açık izin aldığınız içerikleri indirebilirsiniz.</li>
+          <li>Üçüncü taraf platformların kullanım şartlarını veya telif haklarını ihlal eden kullanımlardan doğacak tüm hukuki sorumluluk kullanıcıya aittir.</li>
+          <li>Kötüye kullanımı önlemek amacıyla IP tabanlı hız sınırlandırması (rate limiting) uygulanmaktadır.</li>
+          <li>Hizmet "olduğu gibi" sunulur; kesintisiz çalışma garantisi verilmez.</li>
+        </ul>
+      </div>
+      <footer class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" class="ios-btn-primary">Anladım, Kapat</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Gizlilik Politikası Modal -->
+  <dialog id="privacy-dialog" closedby="any" aria-labelledby="privacy-title">
+    <div class="dialog-content">
+      <header class="dialog-header">
+        <h2 id="privacy-title">Gizlilik Politikası</h2>
+        <form method="dialog">
+          <button type="submit" class="glass-btn dialog-close" aria-label="Kapat">✕</button>
+        </form>
+      </header>
+      <div class="dialog-body">
+        <p>Kullanıcı gizliliğine önem veriyoruz:</p>
+        <ul>
+          <li>İndirdiğiniz video veya MP3 dosyaları sunucuda kalıcı olarak saklanmaz; aktarım bittiğinde veya iptal edildiğinde geçici dosyalar otomatik silinir.</li>
+          <li>Son işlemler listesi yalnızca kendi tarayıcınızın yerel belleğinde (`localStorage`) tutulur.</li>
+          <li>Üçüncü taraf reklam veya takip çerezleri kullanılmaz.</li>
+        </ul>
+      </div>
+      <footer class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" class="ios-btn-primary">Kapat</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- DMCA & Telif Hakkı Modal -->
+  <dialog id="dmca-dialog" closedby="any" aria-labelledby="dmca-title">
+    <div class="dialog-content">
+      <header class="dialog-header">
+        <h2 id="dmca-title">Telif Hakkı &amp; DMCA Bildirimi</h2>
+        <form method="dialog">
+          <button type="submit" class="glass-btn dialog-close" aria-label="Kapat">✕</button>
+        </form>
+      </header>
+      <div class="dialog-body">
+        <p>Sunucularımızda herhangi bir medya dosyası barındırılmamaktadır. Sistem yalnızca kullanıcının sağladığı herkese açık bağlantılar üzerinden anlık format dönüştürme ve aktarım işlemi yapar.</p>
+        <p>Telif hakkı ihlali bildirimleri için site yöneticisiyle iletişime geçebilirsiniz.</p>
+      </div>
+      <footer class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" class="ios-btn-primary">Kapat</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Custom Modern Pointer Cursor -->
+  <div id="custom-cursor" class="custom-cursor" popover="manual" aria-hidden="true">
+    <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+      <path d="M5.5 3.5L22.5 13.8L14.3 15.9L10.2 23.5L5.5 3.5Z" fill="currentColor" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
